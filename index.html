@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2a4f">
+<title>GrandPharm Farg‘ona — filiallar xaritasi</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+:root{--ink:oklch(24% .045 255);--muted:oklch(50% .03 255);--bg:oklch(99% .004 255);--soft:oklch(95% .012 255);--line:oklch(91% .012 255);--brand:oklch(32% .085 255);--sel:oklch(64% .2 40);--full:88dvh;--peek:44dvh;--safe:env(safe-area-inset-bottom)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font:16px/1.35 system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+#map{position:fixed;inset:0}
+button,input,.btn{font:inherit;color:inherit;min-height:48px;border-radius:12px;border:0}
+button,.btn{cursor:pointer;background:var(--soft);font-weight:600;touch-action:manipulation}
+button:active,.btn:active{filter:brightness(.93)}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--sel);outline-offset:-3px}
+#all{position:fixed;z-index:999;right:12px;top:calc(12px + env(safe-area-inset-top));padding:0 16px;background:var(--bg);box-shadow:0 2px 10px oklch(24% .045 255/.22)}
+#sheet{position:fixed;z-index:1000;left:0;right:0;bottom:0;height:var(--full);display:flex;flex-direction:column;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -4px 24px oklch(24% .045 255/.18);transform:translateY(calc(var(--full) - var(--peek)));transition:transform .22s cubic-bezier(.22,1,.36,1)}
+#sheet.full{transform:none}
+#sheet.detail{height:auto;max-height:var(--full);transform:none;overflow:auto}
+.detail #browse,#sheet:not(.detail) #detail{display:none}
+#browse{display:flex;flex-direction:column;min-height:0;flex:1}
+#grab{touch-action:none;width:100%;background:none;border-radius:20px 20px 0 0;padding:8px 16px 6px;text-align:left;cursor:grab}
+#grab i{display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+h1{margin:0;font-size:18px}
+h1 small{font-size:14px;font-weight:500;color:var(--muted);margin-left:6px}
+form{display:flex;gap:8px;margin:0;padding:4px 12px 8px}
+input{flex:1;min-width:0;padding:0 14px;background:var(--soft)}
+#near{padding:0 14px;background:var(--brand);color:var(--bg);white-space:nowrap}
+#status{margin:0;padding:0 16px 8px;font-size:14px;color:var(--muted)}
+ul{list-style:none;margin:0;padding:0 0 calc(var(--full) - var(--peek) + var(--safe));overflow:auto;overscroll-behavior:contain;flex:1}
+.full ul{padding-bottom:var(--safe)}
+li button{width:100%;display:flex;gap:12px;align-items:center;text-align:left;min-height:56px;padding:10px 16px;background:none;border-radius:0;border-top:1px solid var(--line);font-weight:500}
+li code{font:600 13px/1 ui-monospace,monospace;color:var(--muted)}
+li span{flex:1}
+li em{font-style:normal;font-size:14px;color:var(--muted);white-space:nowrap}
+#detail{padding:16px 16px calc(16px + var(--safe))}
+.head{display:flex;gap:12px;align-items:flex-start}
+h2{flex:1;margin:0;font-size:20px;line-height:1.25}
+#close{min-width:48px;font-size:22px}
+#meta{margin:4px 0 16px;color:var(--muted)}
+.btn{display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 12px;text-align:center}
+#call{background:var(--brand);color:var(--bg);margin-bottom:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pin{display:flex;align-items:center;justify-content:center;background:none;border:0}
+.pin::after{content:"";width:18px;height:18px;border-radius:50%;background:var(--brand);border:3px solid var(--bg);box-shadow:0 1px 5px oklch(0% 0 0/.4)}
+.pin.on::after{width:30px;height:30px;background:var(--sel);border-width:4px}
+@media (min-width:768px),(orientation:landscape) and (min-width:560px){
+ :root{--side:min(360px,45vw)}
+ #map{left:var(--side)}
+ #sheet,#sheet.detail{top:0;right:auto;width:var(--side);height:auto;max-height:none;transform:none;border-radius:0;transition:none}
+ #grab{pointer-events:none;padding-top:14px}
+ #grab i{display:none}
+ ul{padding-bottom:0}
+ #all{top:auto;bottom:28px}
+}
+@media (prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<button id="all" type="button">Barcha filiallar</button>
+<main id="sheet">
+ <div id="browse">
+  <button id="grab" type="button" aria-expanded="false" aria-label="Ro‘yxatni ochish yoki yopish"><i></i><h1>GrandPharm Farg‘ona<small><span id="n"></span> ta filial</small></h1></button>
+  <form id="search" role="search">
+   <input id="q" type="search" placeholder="Qidirish" aria-label="Filial nomi yoki raqami" enterkeyhint="search" autocomplete="off">
+   <button id="near" type="button">Eng yaqin</button>
+  </form>
+  <p id="status" role="status" hidden></p>
+  <ul id="list"></ul>
+ </div>
+ <section id="detail" aria-live="polite">
+  <div class="head"><h2 id="name"></h2><button id="close" type="button" aria-label="Yopish">×</button></div>
+  <p id="meta"></p>
+  <a id="call" class="btn">Qo‘ng‘iroq qilish</a>
+  <div class="two">
+   <a id="google" class="btn" target="_blank" rel="noopener">Google yo‘l</a>
+   <a id="yandex" class="btn" target="_blank" rel="noopener">Yandex yo‘l</a>
+  </div>
+ </section>
+</main>
+<script>
+const P = [{"id": "4001", "name": "Фаргона Экстренный", "lat": 40.382895, "lng": 71.794052, "tel": "+998 95 819 30 03"}, {"id": "4002", "name": "Фаргона Бегония", "lat": 40.375896, "lng": 71.782485, "tel": "+998 93 270 16 21"}, {"id": "4003", "name": "Миндонобод Эндокринология", "lat": 40.323618, "lng": 71.769504, "tel": "+998 95 637 30 03"}, {"id": "4005", "name": "Маргилон Раддом", "lat": 40.449945, "lng": 71.748701, "tel": "+998 95 856 30 03"}, {"id": "4006", "name": "Маргилон Гастроном", "lat": 40.47606, "lng": 71.739155, "tel": "+998 95 825 30 03"}, {"id": "4007", "name": "Маргилон Тошлок", "lat": 40.485916, "lng": 71.758398, "tel": "+998 95 836 30 03"}, {"id": "4008", "name": "Фаргона Ойбек Раддом", "lat": 40.369779, "lng": 71.793151, "tel": "+998 95 647 30 03"}, {"id": "4009", "name": "Олтиарик Центр", "lat": 40.393571, "lng": 71.482564, "tel": "+998 95 842 30 03"}, {"id": "4010", "name": "Олтиарик Хамза", "lat": 40.418749, "lng": 71.507853, "tel": "+998 95 849 30 03"}, {"id": "4011", "name": "Чимён", "lat": 40.255005, "lng": 71.572808, "tel": "+998 95 490 30 03"}, {"id": "4012", "name": "Тантана (Jidda)", "lat": 40.396456, "lng": 71.767032, "tel": "+998 94 392 03 00"}, {"id": "4013", "name": "Крупский (Jidda)", "lat": 40.393549, "lng": 71.775758, "tel": "+998 94 391 03 00"}, {"id": "4014", "name": "Дангара (Jidda)", "lat": 40.615604, "lng": 70.89731, "tel": "+998 95 929 30 03"}, {"id": "4015", "name": "Эко Шахар (Jidda)", "lat": 40.372063, "lng": 71.727492, "tel": "+998 95 241 30 03 1"}, {"id": "4016", "name": "Детская Больница (Фрунз Массив)", "lat": 40.371233, "lng": 71.782789, "tel": "+998 95 069 30 03"}, {"id": "4017", "name": "Эшонгузар (Куштепа)", "lat": 40.448215, "lng": 71.701794, "tel": "+998 95 679 30 03"}, {"id": "4018", "name": "Мухайё", "lat": 40.378051, "lng": 71.775674, "tel": "+998 95 824 30 03"}, {"id": "4019", "name": "Уч Хайкал (Киргили)", "lat": 40.429051, "lng": 71.748126, "tel": "+998 95 986 30 03"}, {"id": "4020", "name": "Тошлок поликлиника", "lat": 40.488069, "lng": 71.757995, "tel": "+998 95 126 30 03"}, {"id": "4021", "name": "Яйпан", "lat": 40.373417, "lng": 70.834473, "tel": "+998 95 137 30 03"}, {"id": "4022", "name": "Бешарик Аспирин", "lat": 40.436512, "lng": 70.616214, "tel": "+998 95 086 30 03"}, {"id": "4023", "name": "Киргили ФНПЗ Раддом", "lat": 40.438345, "lng": 71.764756, "tel": "+998 77 254 30 03"}, {"id": "4024", "name": "Заркент", "lat": 40.500557, "lng": 71.834964, "tel": "+998 99 689 30 03"}, {"id": "4025", "name": "Беш Арик Марказий Шифохонаси", "lat": 40.440047, "lng": 70.584682, "tel": "+998 95 673 30 03"}, {"id": "4026", "name": "Фуркат", "lat": 40.474395, "lng": 70.770058, "tel": "+998 95 796 30 03"}, {"id": "4027", "name": "Болтакол", "lat": 40.463674, "lng": 71.59775, "tel": "+998 95 875 30 03"}, {"id": "4028", "name": "Киргили ФНПЗ Поликлиника", "lat": 40.439981, "lng": 71.762864, "tel": "+998 99 441 30 03"}, {"id": "4029", "name": "Ёзявон ТТБ", "lat": 40.660379, "lng": 71.74533, "tel": "+998 99 610 30 03 2"}, {"id": "4030", "name": "Экстренный 2", "lat": 40.382538, "lng": 71.79433, "tel": "+998 99 786 30 03"}, {"id": "4031", "name": "Учкўприк (Коканд)", "lat": 40.544486, "lng": 71.056329, "tel": "+998 99 654 30 03"}, {"id": "4032", "name": "Кокон Экстринный", "lat": 40.551841, "lng": 70.93104, "tel": "+998 95 163 30 03"}, {"id": "4033", "name": "Яйпан Нурсух", "lat": 40.368545, "lng": 70.765622, "tel": "+998 99 241 30 03"}, {"id": "4034", "name": "Олтиарик Асосий", "lat": 40.39063, "lng": 71.478001, "tel": "+998 99 281 30 03"}, {"id": "4035", "name": "Миндон", "lat": 40.229272, "lng": 71.574042, "tel": "+998 77 259 30 03"}, {"id": "4036", "name": "Водил", "lat": 40.17011, "lng": 71.729394, "tel": "+998 95 314 30 03"}, {"id": "4037", "name": "Кувасой больница (Ichki)", "lat": 40.287269, "lng": 71.975387, "tel": "+998 95 621 30 03"}, {"id": "4038", "name": "Кувасой Болница (Tashqi)", "lat": 40.287943, "lng": 71.976867, "tel": "+998 95 561 30 03"}, {"id": "4039", "name": "Кува", "lat": 40.519557, "lng": 72.040241, "tel": "+998 95 479 30 03"}, {"id": "4040", "name": "Кува Экстренный", "lat": 40.523374, "lng": 72.082143, "tel": "+998 99 284 30 03"}, {"id": "4041", "name": "Кокон Онкология", "lat": 40.532717, "lng": 70.923516, "tel": ""}, {"id": "4042", "name": "Экстренный-3", "lat": 40.383256, "lng": 71.794736, "tel": "+998 99 412 30 03"}];
+const $ = id => document.getElementById(id);
+const sheet = $('sheet'), list = $('list'), status = $('status');
+const wide = matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)');
+const map = L.map('map', {zoomControl: false});
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap'}).addTo(map);
+map.attributionControl.setPosition(wide.matches ? 'bottomright' : 'topleft');
+if (wide.matches) L.control.zoom({position: 'topright'}).addTo(map);
+
+// keep points above the bottom sheet
+const fit = (points, maxZoom = 16) => map.fitBounds(L.latLngBounds(points), {maxZoom,
+  paddingTopLeft: [28, 72],
+  paddingBottomRight: [28, wide.matches ? 28 : (sheet.classList.contains('detail') ? sheet.offsetHeight : innerHeight * .44) + 16]});
+const ll = p => [p.lat, p.lng];
+const km = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+
+// one search key for Cyrillic names and Latin typing
+const CYR = {а:'a',б:'b',в:'v',г:'g',ғ:'g',д:'d',е:'e',ё:'yo',ж:'j',з:'z',и:'i',й:'y',к:'k',қ:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ў:'o',ф:'f',х:'h',ҳ:'h',ц:'ts',ч:'ch',ш:'sh',ы:'i',э:'e',ю:'yu',я:'ya',ъ:'',ь:''};
+const key = s => [...s.toLowerCase()].map(c => CYR[c] ?? c).join('').replace(/['‘’ʻ`]/g, '').replace(/q/g, 'k').replace(/x/g, 'h');
+
+const el = (tag, text) => { const e = document.createElement(tag); e.textContent = text; return e; };
+const items = P.map(p => {
+  const m = L.marker(ll(p), {title: p.id + ' · ' + p.name, icon: L.divIcon({className: 'pin', iconSize: [44, 44]})}).on('click', () => open(p.id)).addTo(map);
+  const btn = el('button', ''), dist = el('em', '');
+  btn.type = 'button';
+  btn.append(el('code', p.id), el('span', p.name), dist);
+  btn.onclick = () => open(p.id);
+  const li = el('li', ''); li.append(btn); list.append(li);
+  return {p, m, li, dist, d: null, text: key(p.id + ' ' + p.name)};
+});
+$('n').textContent = P.length;
+
+const expand = on => { sheet.classList.toggle('full', on); $('grab').setAttribute('aria-expanded', on); };
+function render() {
+  const cur = items.find(i => '#' + i.p.id === location.hash);
+  items.forEach(i => { i.m.getElement()?.classList.toggle('on', i === cur); i.m.setZIndexOffset(i === cur ? 1000 : 0); });
+  sheet.classList.toggle('detail', !!cur);
+  if (!cur) return;
+  const p = cur.p;
+  if (!map.hasLayer(cur.m)) cur.m.addTo(map).getElement().classList.add('on');
+  expand(false);
+  $('name').textContent = p.name;
+  $('meta').textContent = [p.id + '-filial', cur.d != null && km(cur.d), p.tel || 'telefon ko‘rsatilmagan'].filter(Boolean).join(' · ');
+  $('call').hidden = !p.tel;
+  $('call').href = 'tel:' + p.tel.replace(/ /g, '');
+  $('google').href = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+  $('yandex').href = `https://yandex.com/maps/?rtext=~${p.lat},${p.lng}&rtt=auto`;
+  fit([ll(p)]);
+}
+// URL hash = selected branch: phone "back" button closes it, link is shareable
+function open(id) {
+  history[location.hash ? 'replaceState' : 'pushState'](location.hash ? history.state : {d: 1}, '', '#' + id);
+  render();
+}
+$('close').onclick = () => {
+  if (history.state?.d) return history.back();
+  history.replaceState(null, '', location.pathname + location.search); render();
+};
+addEventListener('popstate', render);
+
+let startY = null, dragged = false;
+$('grab').onpointerdown = e => { startY = e.clientY; dragged = false; $('grab').setPointerCapture(e.pointerId); };
+$('grab').onpointerup = e => { const dy = e.clientY - startY; if (Math.abs(dy) > 30) { dragged = true; expand(dy < 0); } };
+$('grab').onclick = () => { if (!dragged) expand(!sheet.classList.contains('full')); dragged = false; };
+
+const shown = () => items.filter(i => !i.li.hidden);
+$('q').onfocus = () => expand(true);
+$('q').oninput = () => {
+  const q = key($('q').value.trim());
+  items.forEach(i => { const on = i.text.includes(q); i.li.hidden = !on; on ? i.m.addTo(map) : i.m.remove(); });
+  status.hidden = shown().length > 0;
+  status.textContent = 'Bunday filial topilmadi.';
+};
+$('search').onsubmit = e => {
+  e.preventDefault(); $('q').blur(); expand(false);
+  if (shown().length) fit(shown().map(i => ll(i.p)));
+};
+$('all').onclick = () => {
+  $('q').value = ''; $('q').oninput(); $('q').blur(); expand(false);
+  if (location.hash) $('close').onclick();
+  sheet.classList.remove('detail');
+  fit(P.map(ll), 19);
+};
+
+let me;
+$('near').onclick = () => {
+  const say = t => { status.textContent = t; status.hidden = false; $('near').disabled = false; $('near').textContent = 'Eng yaqin'; };
+  if (!navigator.geolocation) return say('Bu brauzer joylashuvni aniqlay olmaydi.');
+  $('near').disabled = true; $('near').textContent = 'Aniqlanmoqda…';
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    const here = [coords.latitude, coords.longitude];
+    me?.remove();
+    me = L.circleMarker(here, {radius: 8, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1}).addTo(map);
+    $('q').value = ''; $('q').oninput(); $('q').blur(); expand(false);
+    items.forEach(i => { i.d = map.distance(here, ll(i.p)); i.dist.textContent = km(i.d); });
+    items.sort((a, b) => a.d - b.d).forEach(i => list.append(i.li));
+    list.scrollTop = 0;
+    say('Yaqinlik bo‘yicha saralandi (to‘g‘ri chiziqda).');
+    fit([here, ...items.slice(0, 3).map(i => ll(i.p))]);
+  }, err => say(err.code === 1 ? 'Joylashuvga ruxsat berilmadi. Brauzer sozlamasidan yoqing.' : 'Joylashuv aniqlanmadi. Qayta urinib ko‘ring.'),
+  {enableHighAccuracy: true, timeout: 10000});
+};
+
+fit(P.map(ll), 19);
+render();
+</script>
+</body>
+</html>
