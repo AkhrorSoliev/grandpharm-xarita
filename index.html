@@ -1,14 +1,18 @@
 <!doctype html>
-<html lang="uz">
+<html lang="uz-Cyrl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b2a4f">
-<title>GrandPharm Farg‘ona — filiallar xaritasi</title>
+<meta name="theme-color" content="#203d91">
+<title>GrandPharm Фарғона — филиаллар харитаси</title>
+<link rel="icon" href="favicon.ico">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css" integrity="sha256-qx5w1Z7EBGW65+cDDaLzzPKBM/1QLmK9WY7vut/XpzI=" crossorigin="">
+<script src="https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js" integrity="sha256-6ZgdNFWrBbxJPxG37BYUjURFM1ci3B9I7/uKvM+Jbbk=" crossorigin=""></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js" integrity="sha256-Hmz4yz61/ZCYeaob82o4P7UGyaWy27+rq85lopTdH8s=" crossorigin=""></script>
 <style>
-:root{--ink:oklch(24% .045 255);--muted:oklch(50% .03 255);--bg:oklch(99% .004 255);--soft:oklch(95% .012 255);--line:oklch(91% .012 255);--brand:oklch(32% .085 255);--sel:oklch(64% .2 40);--full:88dvh;--peek:44dvh;--safe:env(safe-area-inset-bottom)}
+:root{--ink:oklch(24% .045 255);--muted:oklch(50% .03 255);--bg:oklch(99% .004 255);--soft:oklch(95% .012 255);--line:oklch(91% .012 255);--brand:#203d91;--sel:oklch(64% .2 40);--full:88dvh;--peek:44dvh;--safe:env(safe-area-inset-bottom)}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;font:16px/1.35 system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
@@ -26,8 +30,9 @@ button:disabled{opacity:.6}
 #browse{display:flex;flex-direction:column;min-height:0;flex:1}
 #grab{touch-action:none;width:100%;background:none;border-radius:20px 20px 0 0;padding:8px 16px 6px;text-align:left;cursor:grab}
 #grab i{display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
-h1{margin:0;font-size:18px}
-h1 small{font-size:14px;font-weight:500;color:var(--muted);margin-left:6px}
+h1{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;margin:0;font-size:18px}
+h1 img{height:22px;width:auto}
+h1 small{font-size:14px;font-weight:500;color:var(--muted)}
 form{display:flex;gap:8px;margin:0;padding:4px 12px 8px}
 input{flex:1;min-width:0;padding:0 14px;background:var(--soft)}
 #near{padding:0 14px;background:var(--brand);color:var(--bg);white-space:nowrap}
@@ -56,50 +61,61 @@ h2{flex:1;margin:0;font-size:20px;line-height:1.25}
  #grab{pointer-events:none;padding-top:14px}
  #grab i{display:none}
  ul{padding-bottom:0}
- #all{top:auto;bottom:28px}
 }
 @media (prefers-reduced-motion:reduce){#sheet{transition:none}}
 </style>
 </head>
 <body>
 <div id="map"></div>
-<button id="all" type="button">Barcha filiallar</button>
+<button id="all" type="button">Барча филиаллар</button>
 <main id="sheet">
  <div id="browse">
-  <button id="grab" type="button" aria-expanded="false" aria-label="Ro‘yxatni ochish yoki yopish"><i></i><h1>GrandPharm Farg‘ona<small><span id="n"></span> ta filial</small></h1></button>
+  <button id="grab" type="button" aria-expanded="false" aria-label="Рўйхатни очиш ёки ёпиш"><i></i><h1><img src="logo.svg" alt="GrandPharm" width="135" height="22"><small>Фарғона · <span id="n"></span> та филиал</small></h1></button>
   <form id="search" role="search">
-   <input id="q" type="search" placeholder="Qidirish" aria-label="Filial nomi yoki raqami" enterkeyhint="search" autocomplete="off">
-   <button id="near" type="button">Eng yaqin</button>
+   <input id="q" type="search" placeholder="Қидириш" aria-label="Филиал номи ёки рақами" enterkeyhint="search" autocomplete="off">
+   <button id="near" type="button">Энг яқин</button>
   </form>
   <p id="status" role="status" hidden></p>
   <ul id="list"></ul>
  </div>
  <section id="detail" aria-live="polite">
-  <div class="head"><h2 id="name"></h2><button id="close" type="button" aria-label="Yopish">×</button></div>
+  <div class="head"><h2 id="name"></h2><button id="close" type="button" aria-label="Ёпиш">×</button></div>
   <p id="meta"></p>
-  <a id="call" class="btn">Qo‘ng‘iroq qilish</a>
+  <a id="call" class="btn">Қўнғироқ қилиш</a>
   <div class="two">
-   <a id="google" class="btn" target="_blank" rel="noopener">Google yo‘l</a>
-   <a id="yandex" class="btn" target="_blank" rel="noopener">Yandex yo‘l</a>
+   <a id="google" class="btn" target="_blank" rel="noopener">Google йўл</a>
+   <a id="yandex" class="btn" target="_blank" rel="noopener">Yandex йўл</a>
   </div>
  </section>
 </main>
 <script>
-const P = [{"id": "4001", "name": "Фаргона Экстренный", "lat": 40.382895, "lng": 71.794052, "tel": "+998 95 819 30 03"}, {"id": "4002", "name": "Фаргона Бегония", "lat": 40.375896, "lng": 71.782485, "tel": "+998 93 270 16 21"}, {"id": "4003", "name": "Миндонобод Эндокринология", "lat": 40.323618, "lng": 71.769504, "tel": "+998 95 637 30 03"}, {"id": "4005", "name": "Маргилон Раддом", "lat": 40.449945, "lng": 71.748701, "tel": "+998 95 856 30 03"}, {"id": "4006", "name": "Маргилон Гастроном", "lat": 40.47606, "lng": 71.739155, "tel": "+998 95 825 30 03"}, {"id": "4007", "name": "Маргилон Тошлок", "lat": 40.485916, "lng": 71.758398, "tel": "+998 95 836 30 03"}, {"id": "4008", "name": "Фаргона Ойбек Раддом", "lat": 40.369779, "lng": 71.793151, "tel": "+998 95 647 30 03"}, {"id": "4009", "name": "Олтиарик Центр", "lat": 40.393571, "lng": 71.482564, "tel": "+998 95 842 30 03"}, {"id": "4010", "name": "Олтиарик Хамза", "lat": 40.418749, "lng": 71.507853, "tel": "+998 95 849 30 03"}, {"id": "4011", "name": "Чимён", "lat": 40.255005, "lng": 71.572808, "tel": "+998 95 490 30 03"}, {"id": "4012", "name": "Тантана (Jidda)", "lat": 40.396456, "lng": 71.767032, "tel": "+998 94 392 03 00"}, {"id": "4013", "name": "Крупский (Jidda)", "lat": 40.393549, "lng": 71.775758, "tel": "+998 94 391 03 00"}, {"id": "4014", "name": "Дангара (Jidda)", "lat": 40.615604, "lng": 70.89731, "tel": "+998 95 929 30 03"}, {"id": "4015", "name": "Эко Шахар (Jidda)", "lat": 40.372063, "lng": 71.727492, "tel": "+998 95 241 30 03 1"}, {"id": "4016", "name": "Детская Больница (Фрунз Массив)", "lat": 40.371233, "lng": 71.782789, "tel": "+998 95 069 30 03"}, {"id": "4017", "name": "Эшонгузар (Куштепа)", "lat": 40.448215, "lng": 71.701794, "tel": "+998 95 679 30 03"}, {"id": "4018", "name": "Мухайё", "lat": 40.378051, "lng": 71.775674, "tel": "+998 95 824 30 03"}, {"id": "4019", "name": "Уч Хайкал (Киргили)", "lat": 40.429051, "lng": 71.748126, "tel": "+998 95 986 30 03"}, {"id": "4020", "name": "Тошлок поликлиника", "lat": 40.488069, "lng": 71.757995, "tel": "+998 95 126 30 03"}, {"id": "4021", "name": "Яйпан", "lat": 40.373417, "lng": 70.834473, "tel": "+998 95 137 30 03"}, {"id": "4022", "name": "Бешарик Аспирин", "lat": 40.436512, "lng": 70.616214, "tel": "+998 95 086 30 03"}, {"id": "4023", "name": "Киргили ФНПЗ Раддом", "lat": 40.438345, "lng": 71.764756, "tel": "+998 77 254 30 03"}, {"id": "4024", "name": "Заркент", "lat": 40.500557, "lng": 71.834964, "tel": "+998 99 689 30 03"}, {"id": "4025", "name": "Беш Арик Марказий Шифохонаси", "lat": 40.440047, "lng": 70.584682, "tel": "+998 95 673 30 03"}, {"id": "4026", "name": "Фуркат", "lat": 40.474395, "lng": 70.770058, "tel": "+998 95 796 30 03"}, {"id": "4027", "name": "Болтакол", "lat": 40.463674, "lng": 71.59775, "tel": "+998 95 875 30 03"}, {"id": "4028", "name": "Киргили ФНПЗ Поликлиника", "lat": 40.439981, "lng": 71.762864, "tel": "+998 99 441 30 03"}, {"id": "4029", "name": "Ёзявон ТТБ", "lat": 40.660379, "lng": 71.74533, "tel": "+998 99 610 30 03 2"}, {"id": "4030", "name": "Экстренный 2", "lat": 40.382538, "lng": 71.79433, "tel": "+998 99 786 30 03"}, {"id": "4031", "name": "Учкўприк (Коканд)", "lat": 40.544486, "lng": 71.056329, "tel": "+998 99 654 30 03"}, {"id": "4032", "name": "Кокон Экстринный", "lat": 40.551841, "lng": 70.93104, "tel": "+998 95 163 30 03"}, {"id": "4033", "name": "Яйпан Нурсух", "lat": 40.368545, "lng": 70.765622, "tel": "+998 99 241 30 03"}, {"id": "4034", "name": "Олтиарик Асосий", "lat": 40.39063, "lng": 71.478001, "tel": "+998 99 281 30 03"}, {"id": "4035", "name": "Миндон", "lat": 40.229272, "lng": 71.574042, "tel": "+998 77 259 30 03"}, {"id": "4036", "name": "Водил", "lat": 40.17011, "lng": 71.729394, "tel": "+998 95 314 30 03"}, {"id": "4037", "name": "Кувасой больница (Ichki)", "lat": 40.287269, "lng": 71.975387, "tel": "+998 95 621 30 03"}, {"id": "4038", "name": "Кувасой Болница (Tashqi)", "lat": 40.287943, "lng": 71.976867, "tel": "+998 95 561 30 03"}, {"id": "4039", "name": "Кува", "lat": 40.519557, "lng": 72.040241, "tel": "+998 95 479 30 03"}, {"id": "4040", "name": "Кува Экстренный", "lat": 40.523374, "lng": 72.082143, "tel": "+998 99 284 30 03"}, {"id": "4041", "name": "Кокон Онкология", "lat": 40.532717, "lng": 70.923516, "tel": ""}, {"id": "4042", "name": "Экстренный-3", "lat": 40.383256, "lng": 71.794736, "tel": "+998 99 412 30 03"}];
+const P = [{"id": "4001", "name": "Фаргона Экстренный", "lat": 40.382895, "lng": 71.794052, "tel": "+998 95 819 30 03"}, {"id": "4002", "name": "Фаргона Бегония", "lat": 40.375896, "lng": 71.782485, "tel": "+998 93 270 16 21"}, {"id": "4003", "name": "Миндонобод Эндокринология", "lat": 40.323618, "lng": 71.769504, "tel": "+998 95 637 30 03"}, {"id": "4005", "name": "Маргилон Раддом", "lat": 40.449945, "lng": 71.748701, "tel": "+998 95 856 30 03"}, {"id": "4006", "name": "Маргилон Гастроном", "lat": 40.47606, "lng": 71.739155, "tel": "+998 95 825 30 03"}, {"id": "4007", "name": "Маргилон Тошлок", "lat": 40.485916, "lng": 71.758398, "tel": "+998 95 836 30 03"}, {"id": "4008", "name": "Фаргона Ойбек Раддом", "lat": 40.369779, "lng": 71.793151, "tel": "+998 95 647 30 03"}, {"id": "4009", "name": "Олтиарик Центр", "lat": 40.393571, "lng": 71.482564, "tel": "+998 95 842 30 03"}, {"id": "4010", "name": "Олтиарик Хамза", "lat": 40.418749, "lng": 71.507853, "tel": "+998 95 849 30 03"}, {"id": "4011", "name": "Чимён", "lat": 40.255005, "lng": 71.572808, "tel": "+998 95 490 30 03"}, {"id": "4012", "name": "Тантана (Жидда)", "lat": 40.396456, "lng": 71.767032, "tel": "+998 94 392 03 00"}, {"id": "4013", "name": "Крупский (Жидда)", "lat": 40.393549, "lng": 71.775758, "tel": "+998 94 391 03 00"}, {"id": "4014", "name": "Дангара (Жидда)", "lat": 40.615604, "lng": 70.89731, "tel": "+998 95 929 30 03"}, {"id": "4015", "name": "Эко Шахар (Жидда)", "lat": 40.372063, "lng": 71.727492, "tel": "+998 95 241 30 03 1"}, {"id": "4016", "name": "Детская Больница (Фрунз Массив)", "lat": 40.371233, "lng": 71.782789, "tel": "+998 95 069 30 03"}, {"id": "4017", "name": "Эшонгузар (Куштепа)", "lat": 40.448215, "lng": 71.701794, "tel": "+998 95 679 30 03"}, {"id": "4018", "name": "Мухайё", "lat": 40.378051, "lng": 71.775674, "tel": "+998 95 824 30 03"}, {"id": "4019", "name": "Уч Хайкал (Киргили)", "lat": 40.429051, "lng": 71.748126, "tel": "+998 95 986 30 03"}, {"id": "4020", "name": "Тошлок поликлиника", "lat": 40.488069, "lng": 71.757995, "tel": "+998 95 126 30 03"}, {"id": "4021", "name": "Яйпан", "lat": 40.373417, "lng": 70.834473, "tel": "+998 95 137 30 03"}, {"id": "4022", "name": "Бешарик Аспирин", "lat": 40.436512, "lng": 70.616214, "tel": "+998 95 086 30 03"}, {"id": "4023", "name": "Киргили ФНПЗ Раддом", "lat": 40.438345, "lng": 71.764756, "tel": "+998 77 254 30 03"}, {"id": "4024", "name": "Заркент", "lat": 40.500557, "lng": 71.834964, "tel": "+998 99 689 30 03"}, {"id": "4025", "name": "Беш Арик Марказий Шифохонаси", "lat": 40.440047, "lng": 70.584682, "tel": "+998 95 673 30 03"}, {"id": "4026", "name": "Фуркат", "lat": 40.474395, "lng": 70.770058, "tel": "+998 95 796 30 03"}, {"id": "4027", "name": "Болтакол", "lat": 40.463674, "lng": 71.59775, "tel": "+998 95 875 30 03"}, {"id": "4028", "name": "Киргили ФНПЗ Поликлиника", "lat": 40.439981, "lng": 71.762864, "tel": "+998 99 441 30 03"}, {"id": "4029", "name": "Ёзявон ТТБ", "lat": 40.660379, "lng": 71.74533, "tel": "+998 99 610 30 03 2"}, {"id": "4030", "name": "Экстренный 2", "lat": 40.382538, "lng": 71.79433, "tel": "+998 99 786 30 03"}, {"id": "4031", "name": "Учкўприк (Коканд)", "lat": 40.544486, "lng": 71.056329, "tel": "+998 99 654 30 03"}, {"id": "4032", "name": "Кокон Экстринный", "lat": 40.551841, "lng": 70.93104, "tel": "+998 95 163 30 03"}, {"id": "4033", "name": "Яйпан Нурсух", "lat": 40.368545, "lng": 70.765622, "tel": "+998 99 241 30 03"}, {"id": "4034", "name": "Олтиарик Асосий", "lat": 40.39063, "lng": 71.478001, "tel": "+998 99 281 30 03"}, {"id": "4035", "name": "Миндон", "lat": 40.229272, "lng": 71.574042, "tel": "+998 77 259 30 03"}, {"id": "4036", "name": "Водил", "lat": 40.17011, "lng": 71.729394, "tel": "+998 95 314 30 03"}, {"id": "4037", "name": "Кувасой больница (Ички)", "lat": 40.287269, "lng": 71.975387, "tel": "+998 95 621 30 03"}, {"id": "4038", "name": "Кувасой Болница (Ташқи)", "lat": 40.287943, "lng": 71.976867, "tel": "+998 95 561 30 03"}, {"id": "4039", "name": "Кува", "lat": 40.519557, "lng": 72.040241, "tel": "+998 95 479 30 03"}, {"id": "4040", "name": "Кува Экстренный", "lat": 40.523374, "lng": 72.082143, "tel": "+998 99 284 30 03"}, {"id": "4041", "name": "Кокон Онкология", "lat": 40.532717, "lng": 70.923516, "tel": ""}, {"id": "4042", "name": "Экстренный-3", "lat": 40.383256, "lng": 71.794736, "tel": "+998 99 412 30 03"}];
 const $ = id => document.getElementById(id);
 const sheet = $('sheet'), list = $('list'), status = $('status');
 const wide = matchMedia('(min-width:768px), (orientation:landscape) and (min-width:560px)');
-const map = L.map('map', {zoomControl: false});
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap'}).addTo(map);
+const map = L.map('map', {zoomControl: false, maxZoom: 19});
+// vector tiles so map labels can be Cyrillic (name:ru); plain OSM raster if that fails (no WebGL, style down)
+(async () => {
+  try {
+    const style = await (await fetch('https://tiles.openfreemap.org/styles/liberty')).json();
+    for (const l of style.layers) if (JSON.stringify(l.layout?.['text-field'] ?? '').includes('name'))
+      l.layout['text-field'] = ['coalesce', ['get', 'name:uz-Cyrl'], ['get', 'name:ru'], ['get', 'name']];
+    L.maplibreGL({style, attribution: 'OpenFreeMap &copy; OpenStreetMap'}).addTo(map);
+  } catch {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap'}).addTo(map);
+  }
+})();
+L.control.zoom({position: 'topleft'}).addTo(map); // before attribution moves, so credits sit under +/-
+map.attributionControl.setPrefix(false);
 map.attributionControl.setPosition(wide.matches ? 'bottomright' : 'topleft');
-if (wide.matches) L.control.zoom({position: 'topright'}).addTo(map);
+wide.onchange = () => map.attributionControl.setPosition(wide.matches ? 'bottomright' : 'topleft');
 
 // keep points above the bottom sheet
 const fit = (points, maxZoom = 16) => map.fitBounds(L.latLngBounds(points), {maxZoom,
   paddingTopLeft: [28, 72],
   paddingBottomRight: [28, wide.matches ? 28 : (sheet.classList.contains('detail') ? sheet.offsetHeight : innerHeight * .44) + 16]});
 const ll = p => [p.lat, p.lng];
-const km = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+const km = m => m < 1000 ? Math.round(m / 10) * 10 + ' м' : (m / 1000).toFixed(1).replace('.', ',') + ' км';
 
 // one search key for Cyrillic names and Latin typing
 const CYR = {а:'a',б:'b',в:'v',г:'g',ғ:'g',д:'d',е:'e',ё:'yo',ж:'j',з:'z',и:'i',й:'y',к:'k',қ:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ў:'o',ф:'f',х:'h',ҳ:'h',ц:'ts',ч:'ch',ш:'sh',ы:'i',э:'e',ю:'yu',я:'ya',ъ:'',ь:''};
@@ -127,7 +143,7 @@ function render() {
   if (!map.hasLayer(cur.m)) cur.m.addTo(map).getElement().classList.add('on');
   expand(false);
   $('name').textContent = p.name;
-  $('meta').textContent = [p.id + '-filial', cur.d != null && km(cur.d), p.tel || 'telefon ko‘rsatilmagan'].filter(Boolean).join(' · ');
+  $('meta').textContent = [p.id + '-филиал', cur.d != null && km(cur.d), p.tel || 'телефон кўрсатилмаган'].filter(Boolean).join(' · ');
   $('call').hidden = !p.tel;
   $('call').href = 'tel:' + p.tel.replace(/ /g, '');
   $('google').href = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
@@ -156,7 +172,7 @@ $('q').oninput = () => {
   const q = key($('q').value.trim());
   items.forEach(i => { const on = i.text.includes(q); i.li.hidden = !on; on ? i.m.addTo(map) : i.m.remove(); });
   status.hidden = shown().length > 0;
-  status.textContent = 'Bunday filial topilmadi.';
+  status.textContent = 'Бундай филиал топилмади.';
 };
 $('search').onsubmit = e => {
   e.preventDefault(); $('q').blur(); expand(false);
@@ -171,9 +187,9 @@ $('all').onclick = () => {
 
 let me;
 $('near').onclick = () => {
-  const say = t => { status.textContent = t; status.hidden = false; $('near').disabled = false; $('near').textContent = 'Eng yaqin'; };
-  if (!navigator.geolocation) return say('Bu brauzer joylashuvni aniqlay olmaydi.');
-  $('near').disabled = true; $('near').textContent = 'Aniqlanmoqda…';
+  const say = t => { status.textContent = t; status.hidden = false; $('near').disabled = false; $('near').textContent = 'Энг яқин'; };
+  if (!navigator.geolocation) return say('Бу браузер жойлашувни аниқлай олмайди.');
+  $('near').disabled = true; $('near').textContent = 'Аниқланмоқда…';
   navigator.geolocation.getCurrentPosition(({coords}) => {
     const here = [coords.latitude, coords.longitude];
     me?.remove();
@@ -182,9 +198,9 @@ $('near').onclick = () => {
     items.forEach(i => { i.d = map.distance(here, ll(i.p)); i.dist.textContent = km(i.d); });
     items.sort((a, b) => a.d - b.d).forEach(i => list.append(i.li));
     list.scrollTop = 0;
-    say('Yaqinlik bo‘yicha saralandi (to‘g‘ri chiziqda).');
+    say('Яқинлик бўйича сараланди (тўғри чизиқда).');
     fit([here, ...items.slice(0, 3).map(i => ll(i.p))]);
-  }, err => say(err.code === 1 ? 'Joylashuvga ruxsat berilmadi. Brauzer sozlamasidan yoqing.' : 'Joylashuv aniqlanmadi. Qayta urinib ko‘ring.'),
+  }, err => say(err.code === 1 ? 'Жойлашувга рухсат берилмади. Браузер созламасидан ёқинг.' : 'Жойлашув аниқланмади. Қайта уриниб кўринг.'),
   {enableHighAccuracy: true, timeout: 10000});
 };
 
